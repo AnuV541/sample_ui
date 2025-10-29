@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Access Assistant Chatbot</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: white;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .chat-container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 800px;
+            width: 100%;
+            height: 90vh;
+            max-height: 700px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .chat-header {
+            background: linear-gradient(135deg, #FF612B 0%, #e5541f 100%);
+            color: white;
+            padding: 20px 25px;
+            border-bottom: 3px solid #002677;
+        }
+        
+        .chat-header h1 {
+            font-size: 22px;
+            margin-bottom: 5px;
+        }
+        
+        .chat-header p {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+        
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+        
+        .message {
+            margin-bottom: 16px;
+            display: flex;
+            animation: fadeIn 0.3s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .message.bot {
+            justify-content: flex-start;
+        }
+        
+        .message.user {
+            justify-content: flex-end;
+        }
+        
+        .message-content {
+            max-width: 75%;
+            padding: 12px 18px;
+            border-radius: 18px;
+            word-wrap: break-word;
+        }
+        
+        .message.bot .message-content {
+            background: white;
+            color: #333;
+            border: 2px solid #e0e0e0;
+            border-bottom-left-radius: 4px;
+        }
+        
+        .message.user .message-content {
+            background: linear-gradient(135deg, #FF612B 0%, #e5541f 100%);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+        
+        .typing-indicator {
+            display: none;
+            padding: 12px 18px;
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 18px;
+            border-bottom-left-radius: 4px;
+            max-width: 75px;
+        }
+        
+        .typing-indicator.active {
+            display: block;
+        }
+        
+        .typing-indicator span {
+            height: 10px;
+            width: 10px;
+            background: #FF612B;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 5px;
+            animation: bounce 1.4s infinite;
+        }
+        
+        .typing-indicator span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        
+        .typing-indicator span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        
+        @keyframes bounce {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+        
+        .quick-actions {
+            padding: 15px 20px;
+            background: white;
+            border-top: 2px solid #e0e0e0;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .quick-btn {
+            padding: 8px 16px;
+            background: #f0f0f0;
+            border: 2px solid #002677;
+            border-radius: 20px;
+            color: #002677;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .quick-btn:hover {
+            background: #002677;
+            color: white;
+        }
+        
+        .chat-input-area {
+            padding: 20px;
+            background: white;
+            border-top: 2px solid #e0e0e0;
+            display: flex;
+            gap: 12px;
+        }
+        
+        .chat-input {
+            flex: 1;
+            padding: 14px 18px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 15px;
+            transition: border-color 0.3s;
+            font-family: inherit;
+        }
+        
+        .chat-input:focus {
+            outline: none;
+            border-color: #FF612B;
+        }
+        
+        .send-btn {
+            padding: 14px 28px;
+            background: linear-gradient(135deg, #FF612B 0%, #e5541f 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(255, 97, 43, 0.4);
+        }
+        
+        .send-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .result-card {
+            background: #fff4f0;
+            border: 2px solid #FF612B;
+            border-radius: 12px;
+            padding: 15px;
+            margin-top: 10px;
+        }
+        
+        .result-card h4 {
+            color: #002677;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        
+        .result-item {
+            background: white;
+            padding: 10px;
+            border-radius: 6px;
+            margin: 8px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .badge {
+            display: inline-block;
+            background: #FF612B;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+        
+        .action-btn {
+            background: #FF612B;
+            color: white;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: all 0.3s;
+        }
+        
+        .action-btn:hover {
+            background: #e5541f;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <h1>Intelligent Access Assistant</h1>
+            <p>Your AI-powered project resource companion</p>
+        </div>
+        
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot">
+                <div class="message-content">
+                    👋 Hello! I'm your Intelligent Access Assistant. I can help you with:
+                    <br><br>
+                    • Looking up Secure Request Groups
+                    <br>• Finding API Endpoints
+                    <br>• Checking Vulnerability Status
+                    <br><br>
+                    Which project would you like to explore? (Project 1-5)
+                </div>
+            </div>
+        </div>
+        
+        <div class="quick-actions" id="quickActions">
+            <button class="quick-btn" onclick="sendQuickMessage('Show me Project 1')">Project 1</button>
+            <button class="quick-btn" onclick="sendQuickMessage('Show me Project 2')">Project 2</button>
+            <button class="quick-btn" onclick="sendQuickMessage('Show me Project 3')">Project 3</button>
+            <button class="quick-btn" onclick="sendQuickMessage('What can you do?')">Help</button>
+        </div>
+        
+        <div class="typing-indicator" id="typingIndicator">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+        
+        <div class="chat-input-area">
+            <input type="text" class="chat-input" id="chatInput" placeholder="Ask me about projects, APIs, or vulnerabilities...">
+            <button class="send-btn" id="sendBtn" onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+    
+    <script>
+        const projectDatabase = {
+            'project 1': {
+                secureGroup: 'SG-PROJ1-ADMIN-2025',
+                apis: [
+                    'https://api.project1.com/v1/users',
+                    'https://api.project1.com/v1/data',
+                    'https://api.project1.com/v1/reports'
+                ],
+                vulnerabilities: [
+                    'CVE-2024-1234: SQL Injection - PATCHED',
+                    'CVE-2024-5678: XSS vulnerability - FIXED',
+                    'CVE-2024-9012: Authentication bypass - RESOLVED',
+                    'CVE-2024-3344: Buffer overflow - PENDING',
+                    'CVE-2024-7722: Insecure password storage - PENDING'
+                ]
+            },
+            'project 2': {
+                secureGroup: 'SG-PROJ2-SECURE-2025',
+                apis: [
+                    'https://api.project2.com/v2/customers',
+                    'https://api.project2.com/v2/orders',
+                    'https://api.project2.com/v2/analytics'
+                ],
+                vulnerabilities: [
+                    'CVE-2024-2345: CSRF token validation - CORRECTED',
+                    'CVE-2024-6789: Insecure object reference - FIXED',
+                    'CVE-2024-4455: Path traversal - PENDING'
+                ]
+            },
+            'project 3': {
+                secureGroup: 'SG-PROJ3-ACCESS-2025',
+                apis: [
+                    'https://api.project3.com/v1/inventory',
+                    'https://api.project3.com/v1/products',
+                    'https://api.project3.com/v1/shipping'
+                ],
+                vulnerabilities: [
+                    'CVE-2024-4567: XML external entity - RESOLVED',
+                    'CVE-2024-7890: Broken authentication - FIXED',
+                    'CVE-2024-5533: Command injection - PENDING'
+                ]
+            },
+            'project 4': {
+                secureGroup: 'SG-PROJ4-TEAM-2025',
+                apis: [
+                    'https://api.project4.com/v3/auth',
+                    'https://api.project4.com/v3/files',
+                    'https://api.project4.com/v3/notifications'
+                ],
+                vulnerabilities: [
+                    'CVE-2024-2468: Directory traversal - PATCHED',
+                    'CVE-2024-8024: Weak encryption - UPGRADED',
+                    'CVE-2024-7766: Information disclosure - PENDING'
+                ]
+            },
+            'project 5': {
+                secureGroup: 'SG-PROJ5-DEV-2025',
+                apis: [
+                    'https://api.project5.com/v1/webhooks',
+                    'https://api.project5.com/v1/logs',
+                    'https://api.project5.com/v1/metrics'
+                ],
+                vulnerabilities: [
+                    'CVE-2024-1593: API key exposure - REMEDIATED',
+                    'CVE-2024-7531: Improper validation - CORRECTED',
+                    'CVE-2024-8877: XSS in admin panel - PENDING'
+                ]
+            }
+        };
+        
+        let conversationContext = {
+            currentProject: null,
+            lastIntent: null
+        };
+        
+        function addMessage(content, isBot = true) {
+            const messagesDiv = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isBot ? 'bot' : 'user'}`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.innerHTML = content;
+            
+            messageDiv.appendChild(contentDiv);
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        
+        function showTyping() {
+            document.getElementById('typingIndicator').classList.add('active');
+            document.getElementById('chatMessages').scrollTop = document.getElementById('chatMessages').scrollHeight;
+        }
+        
+        function hideTyping() {
+            document.getElementById('typingIndicator').classList.remove('active');
+        }
+        
+        function updateQuickActions(actions) {
+            const quickActionsDiv = document.getElementById('quickActions');
+            quickActionsDiv.innerHTML = '';
+            
+            actions.forEach(action => {
+                const btn = document.createElement('button');
+                btn.className = 'quick-btn';
+                btn.textContent = action.label;
+                btn.onclick = () => sendQuickMessage(action.message);
+                quickActionsDiv.appendChild(btn);
+            });
+        }
+        
+        function parseIntent(message) {
+            const msg = message.toLowerCase();
+            
+            // Check for project selection
+            for (let i = 1; i <= 5; i++) {
+                if (msg.includes(`project ${i}`) || msg.includes(`project${i}`)) {
+                    return { intent: 'select_project', project: `project ${i}` };
+                }
+            }
+            
+            // Check for specific requests
+            if (msg.includes('secure') || msg.includes('security group') || msg.includes('access group')) {
+                return { intent: 'get_secure_group' };
+            }
+            if (msg.includes('api') || msg.includes('endpoint')) {
+                return { intent: 'get_apis' };
+            }
+            if (msg.includes('vulnerabilit') || msg.includes('cve') || msg.includes('security issue')) {
+                return { intent: 'get_vulnerabilities' };
+            }
+            if (msg.includes('help') || msg.includes('what can you')) {
+                return { intent: 'help' };
+            }
+            if (msg.includes('list') || msg.includes('show all') || msg.includes('all project')) {
+                return { intent: 'list_projects' };
+            }
+            
+            return { intent: 'unknown' };
+        }
+        
+        function processMessage(userMessage) {
+            const intent = parseIntent(userMessage);
+            
+            if (intent.intent === 'select_project') {
+                conversationContext.currentProject = intent.project;
+                
+                const response = `✅ Great! I've selected <strong>${intent.project.toUpperCase()}</strong>. What would you like to know about this project?`;
+                
+                setTimeout(() => {
+                    hideTyping();
+                    addMessage(response);
+                    updateQuickActions([
+                        { label: 'Secure Group', message: 'Show secure group' },
+                        { label: 'API Endpoints', message: 'Show APIs' },
+                        { label: 'Vulnerabilities', message: 'Show vulnerabilities' },
+                        { label: 'Change Project', message: 'Show all projects' }
+                    ]);
+                }, 1000);
+                
+            } else if (intent.intent === 'get_secure_group') {
+                if (!conversationContext.currentProject) {
+                    setTimeout(() => {
+                        hideTyping();
+                        addMessage('⚠️ Please select a project first. Which project would you like to explore?');
+                        updateQuickActions([
+                            { label: 'Project 1', message: 'Show me Project 1' },
+                            { label: 'Project 2', message: 'Show me Project 2' },
+                            { label: 'Project 3', message: 'Show me Project 3' }
+                        ]);
+                    }, 800);
+                } else {
+                    const project = projectDatabase[conversationContext.currentProject];
+                    const response = `
+                        Here's the Secure Request Group for ${conversationContext.currentProject.toUpperCase()}:
+                        <div class="result-card">
+                            <h4>Security Group <span class="badge">Active</span></h4>
+                            <div class="result-item">${project.secureGroup}</div>
+                            <button class="action-btn" onclick="createRequest()">Create Access Request</button>
+                        </div>
+                    `;
+                    
+                    setTimeout(() => {
+                        hideTyping();
+                        addMessage(response);
+                    }, 1200);
+                }
+                
+            } else if (intent.intent === 'get_apis') {
+                if (!conversationContext.currentProject) {
+                    setTimeout(() => {
+                        hideTyping();
+                        addMessage('⚠️ Please select a project first.');
+                    }, 800);
+                } else {
+                    const project = projectDatabase[conversationContext.currentProject];
+                    const apiList = project.apis.map(api => `<div class="result-item">${api}</div>`).join('');
+                    const response = `
+                        Here are the API Endpoints for ${conversationContext.currentProject.toUpperCase()}:
+                        <div class="result-card">
+                            <h4>API Endpoints <span class="badge">Live</span></h4>
+                            ${apiList}
+                            <p style="margin-top: 10px; font-size: 13px; color: #666;">
+                                ✓ ${project.apis.length} endpoints retrieved
+                            </p>
+                        </div>
+                    `;
+                    
+                    setTimeout(() => {
+                        hideTyping();
+                        addMessage(response);
+                    }, 1200);
+                }
+                
+            } else if (intent.intent === 'get_vulnerabilities') {
+                if (!conversationContext.currentProject) {
+                    setTimeout(() => {
+                        hideTyping();
+                        addMessage('⚠️ Please select a project first.');
+                    }, 800);
+                } else {
+                    const project = projectDatabase[conversationContext.currentProject];
+                    const vulnList = project.vulnerabilities.map(vuln => `<div class="result-item">${vuln}</div>`).join('');
+                    const response = `
+                        Vulnerability Status for ${conversationContext.currentProject.toUpperCase()}:
+                        <div class="result-card">
+                            <h4>Security Vulnerabilities <span class="badge">Monitored</span></h4>
+                            ${vulnList}
+                            <p style="margin-top: 10px; font-size: 13px; color: #666;">
+                                ✓ ${project.vulnerabilities.length} vulnerabilities tracked
+                            </p>
+                        </div>
+                    `;
+                    
+                    setTimeout(() => {
+                        hideTyping();
+                        addMessage(response);
+                    }, 1200);
+                }
+                
+            } else if (intent.intent === 'list_projects') {
+                const response = `
+                    Available Projects:
+                    <br><br>
+                    • Project 1 - Admin System
+                    <br>• Project 2 - Secure Platform
+                    <br>• Project 3 - Access Management
+                    <br>• Project 4 - Team Collaboration
+                    <br>• Project 5 - Development Tools
+                    <br><br>
+                    Which project would you like to explore?
+                `;
+                
+                setTimeout(() => {
+                    hideTyping();
+                    addMessage(response);
+                    updateQuickActions([
+                        { label: 'Project 1', message: 'Show me Project 1' },
+                        { label: 'Project 2', message: 'Show me Project 2' },
+                        { label: 'Project 3', message: 'Show me Project 3' },
+                        { label: 'Project 4', message: 'Show me Project 4' },
+                        { label: 'Project 5', message: 'Show me Project 5' }
+                    ]);
+                }, 1000);
+                
+            } else if (intent.intent === 'help') {
+                const response = `
+                    💡 Here's what I can help you with:
+                    <br><br>
+                    <strong>1. Project Selection</strong>
+                    <br>Say "Show me Project 1" or just "Project 2"
+                    <br><br>
+                    <strong>2. Secure Groups</strong>
+                    <br>Ask "What's the secure group?" or "Show security group"
+                    <br><br>
+                    <strong>3. API Endpoints</strong>
+                    <br>Request "Show APIs" or "List endpoints"
+                    <br><br>
+                    <strong>4. Vulnerabilities</strong>
+                    <br>Ask "Show vulnerabilities" or "Security issues"
+                    <br><br>
+                    Just type naturally and I'll understand! 😊
+                `;
+                
+                setTimeout(() => {
+                    hideTyping();
+                    addMessage(response);
+                }, 1000);
+                
+            } else {
+                setTimeout(() => {
+                    hideTyping();
+                    addMessage('🤔 I\'m not sure I understand. Try asking about projects, APIs, security groups, or vulnerabilities. Type "help" for more info!');
+                }, 800);
+            }
+        }
+        
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            addMessage(message, false);
+            input.value = '';
+            
+            showTyping();
+            processMessage(message);
+        }
+        
+        function sendQuickMessage(message) {
+            document.getElementById('chatInput').value = message;
+            sendMessage();
+        }
+        
+        function createRequest() {
+            const project = projectDatabase[conversationContext.currentProject];
+            addMessage(`✅ Request created! An access request for ${project.secureGroup} has been submitted for approval.`);
+        }
+        
+        document.getElementById('chatInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+    </script>
+</body>
+</html>
